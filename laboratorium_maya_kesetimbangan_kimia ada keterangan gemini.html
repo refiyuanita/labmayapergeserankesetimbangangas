@@ -1,0 +1,1169 @@
+<!DOCTYPE html>
+<html lang="id" class="h-full">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lab Maya: Pergeseran Kesetimbangan Kimia - Fase F</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Konfigurasi & Integrasi MathJax untuk Render Rumus Kimia LaTeX -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                processEscapes: true
+            },
+            options: {
+                ignoreHtmlClass: 'tex2jax_ignore',
+                processHtmlClass: 'tex2jax_process'
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;700&display=swap');
+        
+        body {
+            font-family: 'Poppins', sans-serif;
+            overflow: hidden; /* Mencegah scrolling untuk sensasi full screen 16:9 */
+            background-color: #0f172a;
+        }
+
+        /* Aspek Rasio 16:9 Container */
+        .app-container {
+            aspect-ratio: 16 / 9;
+            max-height: 100vh;
+            max-width: 177.78vh; /* 16/9 dari tinggi */
+        }
+
+        /* Animasi Kustom untuk Partikel */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) translateX(0px); }
+            50% { transform: translateY(-10px) translateX(5px); }
+        }
+
+        .particle-animate {
+            animation: float 4s ease-in-out infinite;
+        }
+
+        /* Custom Scrollbar untuk bagian teks dalam panel agar tetap rapi */
+        .custom-scrollbar::-webkit-scrollbar {
+            width: 6px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-track {
+            background: rgba(30, 41, 59, 0.5);
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.3);
+            border-radius: 4px;
+        }
+        .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.5);
+        }
+
+        /* Penyesuaian agar tampilan MathJax tidak merusak tata letak teks */
+        .mjx-container {
+            display: inline-block !important;
+            margin: 0 2px !important;
+        }
+    </style>
+</head>
+<body class="h-full flex items-center justify-center p-2 bg-slate-950 text-slate-100">
+
+    <!-- CONTAINER UTAMA (16:9 Fullscreen Guard) -->
+    <div class="app-container w-full h-full bg-slate-900 rounded-2xl border border-slate-800 shadow-2xl overflow-hidden flex flex-col justify-between relative">
+        
+        <!-- SPLASH SCREEN INTERAKTIF (OVERLAY FULL SCREEN) -->
+        <div id="splash-screen" class="absolute inset-0 bg-slate-950 z-50 flex flex-col items-center justify-end pb-16 px-6 transition-all duration-700 ease-in-out">
+            <!-- Background Image Full Screen -->
+            <div class="absolute inset-0 bg-cover bg-center" style="background-image: url('https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEjA6i_MD7oN8-06PQUzL5T4fNDc7yb5NnQSta6l9Ox61hmfQqmqVogdQ40PbAzjXzJLTDdb9JZObn0L8_PQ9LZTJAaMaFCcFfA_HfqqxAcVmv2EbxpmQ5b-DLmqouUukbPbSRGmf2GIea3NcXPbymRJJHePV95h-57yzPD4eWEc8LxenLQZ5kUW7hAH3LQ/s1672/ChatGPT%20Image%20Jun%2024,%202026,%2004_38_44%20PM.png');"></div>
+            <!-- Dark Overlay untuk kontras teks yang tajam -->
+            <div class="absolute inset-0 bg-gradient-to-b from-slate-950/40 via-slate-950/70 to-slate-950/95"></div>
+            
+            <!-- Elemen Splash Screen (Didorong ke bawah dengan penataan layout flex) -->
+            <div class="relative z-10 flex flex-col items-center text-center w-full max-w-xl mb-6">
+                
+                <!-- Lencana Keterangan Fase F -->
+                <div class="px-5 py-1.5 bg-slate-950/70 text-teal-400 text-[11px] tracking-widest font-extrabold rounded-full border border-teal-500/30 backdrop-blur-md shadow-2xl shadow-teal-500/10 mb-6 uppercase">
+                    Fase F
+                </div>
+
+                <!-- Indikator Loading (Dapat diklik untuk memicu efek suara) -->
+                <div id="splash-loading" onclick="playIndicatorClickSound()" class="w-80 bg-slate-950/80 p-4 rounded-xl border border-slate-800/80 backdrop-blur-md shadow-2xl cursor-pointer hover:border-teal-500/30 transition-all" title="Klik untuk memicu suara lab">
+                    <div class="flex justify-between text-[11px] text-teal-400 font-mono mb-2">
+                        <span id="loading-text" class="font-medium">Menyiapkan Larutan Reaktan...</span>
+                        <span id="load-percentage" class="font-bold">0%</span>
+                    </div>
+                    <div class="w-full h-2 bg-slate-900 rounded-full overflow-hidden border border-slate-800">
+                        <div id="load-bar" class="h-full w-0 bg-gradient-to-r from-teal-500 to-emerald-400 rounded-full transition-all duration-150"></div>
+                    </div>
+                    <p class="text-[9px] text-slate-500 mt-2 italic font-mono">Klik panel ini untuk memicu sonar sensor</p>
+                </div>
+
+                <!-- TOMBOL BERDAMPINGAN (Akan tampil setelah loading selesai) -->
+                <div id="splash-actions" class="hidden flex flex-row gap-4 justify-center items-center w-full max-w-md mt-2">
+                    <!-- Tombol Mulai Eksperimen -->
+                    <button id="start-btn" onclick="mulaiEksperimen()" class="px-8 py-3.5 bg-gradient-to-r from-teal-500 to-emerald-500 text-slate-950 hover:from-teal-400 hover:to-emerald-400 text-xs md:text-sm font-extrabold rounded-xl shadow-2xl shadow-teal-500/20 transition-all transform hover:scale-105 active:scale-95 flex items-center gap-2 border border-teal-300/30">
+                        <i class="fa-solid fa-flask"></i> Mulai Eksperimen
+                    </button>
+                    <!-- Tombol Petunjuk Penggunaan -->
+                    <button id="guide-btn" onclick="bukaPetunjuk()" class="px-6 py-3.5 bg-slate-900/90 hover:bg-slate-850 text-teal-400 hover:text-teal-300 text-xs md:text-sm font-bold rounded-xl border border-slate-700/80 backdrop-blur shadow-xl transition-all transform hover:scale-105 active:scale-95 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-question"></i> Petunjuk Lab
+                    </button>
+                </div>
+            </div>
+
+            <!-- FOOTNOTE: Gemini AI -->
+            <div class="relative z-10 text-center text-slate-500/80 text-[10px] font-mono tracking-wider backdrop-blur-[1px] bg-slate-950/20 px-3 py-1 rounded border border-slate-800/10">
+                Konten ini dibuat menggunakan Gemini AI
+            </div>
+
+            <!-- HALAMAN / PANEL PETUNJUK OVERLAY -->
+            <div id="guide-panel" class="hidden absolute inset-0 bg-slate-950/95 z-50 flex items-center justify-center p-6 transition-all duration-300">
+                <div class="bg-slate-900/90 border border-slate-800 rounded-2xl p-6 max-w-xl w-full shadow-2xl relative flex flex-col justify-between backdrop-blur-md">
+                    <!-- Judul Panel -->
+                    <div class="flex items-center justify-between border-b border-slate-800 pb-3 mb-4">
+                        <h3 class="text-teal-400 font-extrabold text-sm md:text-base flex items-center gap-2">
+                            <i class="fa-solid fa-map-location-dot"></i> PANDUAN EKSPERIMEN CEPAT
+                        </h3>
+                        <span class="text-[10px] bg-teal-500/10 text-teal-400 font-bold px-2.5 py-0.5 rounded-full border border-teal-500/20">Fase F</span>
+                    </div>
+
+                    <!-- Isi Petunjuk -->
+                    <div class="space-y-3.5 text-xs text-slate-300 text-left custom-scrollbar overflow-y-auto max-h-[50vh] pr-1 mb-4">
+                        <div class="flex gap-3">
+                            <span class="flex-shrink-0 w-6 h-6 rounded-lg bg-teal-500/10 text-teal-400 border border-teal-500/20 flex items-center justify-center font-bold font-mono">1</span>
+                            <div>
+                                <h4 class="font-bold text-slate-200">Eksplorasi Variabel</h4>
+                                <p class="text-slate-400 mt-0.5 leading-relaxed">Gunakan slider kontrol di panel kiri untuk mengubah Molaritas Besi(III) $[\text{Fe}^{3+}]$ dan Tiosianat $[\text{SCN}^{-}]$.</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-3">
+                            <span class="flex-shrink-0 w-6 h-6 rounded-lg bg-teal-500/10 text-teal-400 border border-teal-500/20 flex items-center justify-center font-bold font-mono">2</span>
+                            <div>
+                                <h4 class="font-bold text-slate-200">Eksoterm & Suhu</h4>
+                                <p class="text-slate-400 mt-0.5 leading-relaxed">Ubah tombol suhu ke "Tinggi", "Normal" atau "Rendah". Perhatikan bahwa reaksi pembentukan senyawa kompleks ini melepas kalor (eksoterm).</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-3">
+                            <span class="flex-shrink-0 w-6 h-6 rounded-lg bg-teal-500/10 text-teal-400 border border-teal-500/20 flex items-center justify-center font-bold font-mono">3</span>
+                            <div>
+                                <h4 class="font-bold text-slate-200">Tekanan & Volume</h4>
+                                <p class="text-slate-400 mt-0.5 leading-relaxed">Geser volume tabung reaksi untuk mengamati pengaruh kerapatan sistem. Sesuai asas kesetimbangan, pengenceran atau pemampatan akan mempengaruhi pergeseran warna.</p>
+                            </div>
+                        </div>
+                        <div class="flex gap-3">
+                            <span class="flex-shrink-0 w-6 h-6 rounded-lg bg-teal-500/10 text-teal-400 border border-teal-500/20 flex items-center justify-center font-bold font-mono">4</span>
+                            <div>
+                                <h4 class="font-bold text-slate-200">Amati Multirepresentasi</h4>
+                                <p class="text-slate-400 mt-0.5 leading-relaxed">Bandingkan perubahan warna makroskopis pada cairan tabung reaksi dengan perubahan kerapatan partikel di jendela submikroskopis.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tombol Penutup Petunjuk -->
+                    <div class="border-t border-slate-800 pt-3 flex justify-end">
+                        <button onclick="tutupPetunjuk()" class="px-5 py-2 bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all">
+                            <i class="fa-solid fa-circle-xmark"></i> Tutup Petunjuk
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- HEADER UTAMA -->
+        <header class="bg-slate-950/80 backdrop-blur border-b border-slate-800 px-6 py-3 flex justify-between items-center z-10">
+            <div class="flex items-center gap-3">
+                <!-- Custom App Icon Logo -->
+                <div class="w-10 h-10 rounded-xl overflow-hidden border border-teal-500/30 bg-slate-950 shadow-inner flex items-center justify-center flex-shrink-0">
+                    <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhuRDP30laqa-jd6ee9r4vboh7EteYhEMDeOluooSZuCoFpydD21kNoFAYaRecO72Z0Cl__KSAxVso-hP6y6yWHYvSQQds1YVfVXNpDlDid4H3qUK4Zn_jCfVdHwEOAlE0yPPV9w_sZ8QcS7UQW4FVy33sotybv0IiUSWXJAOASk1qBy1vtlGorvlsHPAk/s1024/my_custom_app_icon.png" 
+                         alt="Logo Lab Maya" 
+                         class="w-full h-full object-cover">
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold tracking-tight bg-gradient-to-r from-teal-400 to-emerald-400 bg-clip-text text-transparent">LAB MAYA</h1>
+                    <p class="text-[10px] text-slate-400 font-medium">Pergeseran Kesetimbangan Kimia • SMA Fase F</p>
+                </div>
+            </div>
+
+            <!-- TAB NAVIGASI -->
+            <nav class="flex bg-slate-900 p-1 rounded-xl border border-slate-800">
+                <button onclick="switchTab('teori')" id="tab-teori" class="tab-btn px-4 py-1.5 rounded-lg text-xs font-semibold transition-all duration-300 flex items-center gap-2 text-slate-400 hover:text-slate-100">
+                    <i class="fa-solid fa-book-open"></i> Teori
+                </button>
+                <button onclick="switchTab('prosedur')" id="tab-prosedur" class="tab-btn px-4 py-1.5 rounded-lg text-xs font-semibold transition-all duration-300 flex items-center gap-2 text-slate-400 hover:text-slate-100">
+                    <i class="fa-solid fa-list-check"></i> Prosedur
+                </button>
+                <button onclick="switchTab('simulasi')" id="tab-simulasi" class="tab-btn px-4 py-1.5 rounded-lg text-xs font-semibold transition-all duration-300 flex items-center gap-2 bg-gradient-to-r from-teal-500 to-emerald-500 text-white shadow-md shadow-teal-500/10">
+                    <i class="fa-solid fa-flask"></i> Simulasi
+                </button>
+                <button onclick="switchTab('lkpd')" id="tab-lkpd" class="tab-btn px-4 py-1.5 rounded-lg text-xs font-semibold transition-all duration-300 flex items-center gap-2 text-slate-400 hover:text-slate-100">
+                    <i class="fa-solid fa-file-invoice"></i> LKPD
+                </button>
+                <button onclick="switchTab('pengembang')" id="tab-pengembang" class="tab-btn px-4 py-1.5 rounded-lg text-xs font-semibold transition-all duration-300 flex items-center gap-2 text-slate-400 hover:text-slate-100">
+                    <i class="fa-solid fa-user-gear"></i> Pengembang
+                </button>
+            </nav>
+
+            <!-- KONTROL UTAMA & SUARA -->
+            <div class="flex items-center gap-3">
+                <button id="sound-btn" onclick="toggleSound()" class="p-2 bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg border border-slate-700 transition-all" title="Aktifkan/Matikan Suara">
+                    <i id="sound-icon" class="fa-solid fa-volume-high"></i>
+                </button>
+                <button onclick="resetLab()" class="px-3.5 py-1.5 bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 border border-rose-500/30 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all">
+                    <i class="fa-solid fa-rotate-left"></i> Reset Lab
+                </button>
+            </div>
+        </header>
+
+        <!-- KONTEN UTAMA -->
+        <main class="flex-grow overflow-hidden relative">
+
+            <!-- TAB 1: TEORI -->
+            <section id="content-teori" class="tab-content hidden h-full p-6 flex gap-6 overflow-hidden">
+                <div class="w-1/2 flex flex-col justify-between h-full bg-slate-950/40 p-5 rounded-xl border border-slate-800/60 custom-scrollbar overflow-y-auto">
+                    <div>
+                        <span class="px-2.5 py-1 bg-teal-500/10 text-teal-400 text-[10px] uppercase tracking-wider font-semibold rounded-full border border-teal-500/20">Konsep Inti</span>
+                        <h2 class="text-xl font-bold text-teal-300 mt-2">Asas Le Chatelier</h2>
+                        <p class="text-xs text-slate-300 leading-relaxed mt-2.5 text-justify">
+                            "Jika pada suatu sistem kesetimbangan diberikan suatu tindakan (aksi), maka sistem tersebut akan mengadakan pergeseran atau perubahan reaksi yang cenderung memperkecil pengaruh aksi tersebut (reaksi)."
+                        </p>
+                        <p class="text-xs text-slate-400 mt-2 leading-relaxed text-justify">
+                            Dalam kimia, keadaan setimbang dinamis tercapai jika laju reaksi ke arah produk sama besar dengan laju reaksi kembali ke reaktan. Gangguan luar akan merusak kesetimbangan ini sementara waktu, sebelum sistem mencapai kesetimbangan baru.
+                        </p>
+                        
+                        <h3 class="text-sm font-semibold text-teal-400 mt-4"><i class="fa-solid fa-circle-nodes mr-1.5"></i>Faktor Pergeseran Kesetimbangan</h3>
+                        <ul class="space-y-2 mt-2 text-xs text-slate-300">
+                            <li class="flex items-start gap-2">
+                                <span class="text-teal-400 font-bold">•</span>
+                                <span><strong>Konsentrasi:</strong> Jika zat ditambah, kesetimbangan bergeser <em>menjauhi</em> zat tersebut. Jika dikurangi, bergeser <em>mendekati</em> zat tersebut.</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="text-teal-400 font-bold">•</span>
+                                <span><strong>Suhu:</strong> Peningkatan suhu menggeser reaksi ke arah endoterm ($\Delta H > 0$). Penurunan suhu menggeser ke eksoterm ($\Delta H < 0$).</span>
+                            </li>
+                            <li class="flex items-start gap-2">
+                                <span class="text-teal-400 font-bold">•</span>
+                                <span><strong>Volume & Tekanan:</strong> Volume berbanding terbalik dengan tekanan. Jika volume diperbesar (tekanan diperkecil), bergeser ke koefisien total gas yang <em>lebih besar</em>, begitu pula sebaliknya.</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+                
+                <div class="w-1/2 bg-slate-950/40 p-5 rounded-xl border border-slate-800/60 flex flex-col justify-center items-center">
+                    <h3 class="text-sm font-bold text-slate-200 mb-4 text-center">Sistem Reaksi Model di Lab Ini</h3>
+                    <div class="bg-slate-900/80 p-5 rounded-xl border border-slate-800 text-center w-full max-w-sm shadow-inner">
+                        <span class="text-xs text-amber-400 font-semibold block mb-2">Reaksi Kompleksasi Besi(III) Tiosianat</span>
+                        <div class="text-base font-mono font-bold py-3 text-slate-100 flex justify-center items-center gap-1">
+                            $\text{Fe}^{3+}_{(\text{aq})} + \text{SCN}^{-}_{(\text{aq})} \rightleftharpoons \text{Fe(SCN)}^{2+}_{(\text{aq})}$
+                        </div>
+                        <div class="grid grid-cols-3 text-[10px] text-slate-400 mt-1 font-mono">
+                            <div>(Kuning/Jingga)</div>
+                            <div>(Tak Berwarna)</div>
+                            <div>(Merah Darah)</div>
+                        </div>
+                        <div class="mt-4 text-xs py-1 px-3 bg-red-950/40 border border-red-500/20 text-red-300 rounded font-semibold inline-block">
+                            $\Delta H = -26.3 \text{ kJ/mol}$ (Eksoterm)
+                        </div>
+                    </div>
+                    <div class="mt-4 text-[11px] text-slate-400 text-center max-w-xs leading-relaxed">
+                        Perubahan parameter suhu, volume, dan konsentrasi akan menghasilkan pergeseran warna nyata yang mewakili unstable equilibrium.
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 2: PROSEDUR -->
+            <section id="content-prosedur" class="tab-content hidden h-full p-6 flex gap-6 overflow-hidden">
+                <div class="w-full h-full bg-slate-950/40 p-6 rounded-xl border border-slate-800/60 custom-scrollbar overflow-y-auto">
+                    <span class="px-2.5 py-1 bg-emerald-500/10 text-emerald-400 text-[10px] uppercase tracking-wider font-semibold rounded-full border border-teal-500/20">Instruksi Eksperimen</span>
+                    <h2 class="text-xl font-bold text-emerald-400 mt-2 mb-4">Panduan Eksperimen Virtual</h2>
+                    
+                    <div class="grid grid-cols-4 gap-4">
+                        <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800 flex flex-col justify-between">
+                            <div>
+                                <div class="w-8 h-8 rounded-lg bg-teal-500/20 text-teal-400 flex items-center justify-center font-bold text-sm border border-teal-500/30 mb-3">1</div>
+                                <h3 class="text-xs font-bold text-slate-200">Buka Tab Simulasi</h3>
+                                <p class="text-[11px] text-slate-400 mt-2 leading-relaxed">Pilih tab "Simulasi" di menu navigasi atas untuk memuat antarmuka reaktor kimia.</p>
+                            </div>
+                        </div>
+                        <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800 flex flex-col justify-between">
+                            <div>
+                                <div class="w-8 h-8 rounded-lg bg-teal-500/20 text-teal-400 flex items-center justify-center font-bold text-sm border border-teal-500/30 mb-3">2</div>
+                                <h3 class="text-xs font-bold text-slate-200">Manipulasi Konsentrasi</h3>
+                                <p class="text-[11px] text-slate-400 mt-2 leading-relaxed">Geser slider atau tekan tombol tambah/kurang untuk mengubah jumlah $\text{Fe}^{3+}$ atau $\text{SCN}^{-}$. Amati perubahan warna sistem.</p>
+                            </div>
+                        </div>
+                        <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800 flex flex-col justify-between">
+                            <div>
+                                <div class="w-8 h-8 rounded-lg bg-teal-500/20 text-teal-400 flex items-center justify-center font-bold text-sm border border-teal-500/30 mb-3">3</div>
+                                <h3 class="text-xs font-bold text-slate-200">Atur Suhu, Volume, Tekanan</h3>
+                                <p class="text-[11px] text-slate-400 mt-2 leading-relaxed">Ubah suhu (dingin, normal, vs panas), serta amati bagaimana perubahan volume tabung secara otomatis mempengaruhi tekanan gas internal.</p>
+                            </div>
+                        </div>
+                        <div class="bg-slate-900/60 p-4 rounded-xl border border-slate-800 flex flex-col justify-between">
+                            <div>
+                                <div class="w-8 h-8 rounded-lg bg-teal-500/20 text-teal-400 flex items-center justify-center font-bold text-sm border border-teal-500/30 mb-3">4</div>
+                                <h3 class="text-xs font-bold text-slate-200">Analisis Mikroskopis</h3>
+                                <p class="text-[11px] text-slate-400 mt-2 leading-relaxed">Perhatikan jendela molekuler di sisi kanan untuk menghitung dan melihat interaksi partikel nyata saat terjadi pergeseran.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 bg-amber-500/10 border border-amber-500/20 p-4 rounded-lg flex items-start gap-3">
+                        <i class="fa-solid fa-triangle-exclamation text-amber-400 mt-0.5"></i>
+                        <div>
+                            <h4 class="text-xs font-bold text-amber-400">Saran Pembelajaran</h4>
+                            <p class="text-[11px] text-slate-300 mt-1 leading-relaxed">Gunakan LKPD terintegrasi sambil melakukan simulasi untuk mengonfirmasi hipotesis Anda tentang pengaruh perubahan parameter eksternal terhadap arah kesetimbangan.</p>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 3: SIMULASI (UTAMA) -->
+            <section id="content-simulasi" class="tab-content h-full p-4 flex gap-4 overflow-hidden">
+                <!-- PANEL KONTROL KIRI -->
+                <div class="w-[35%] bg-slate-950/60 p-4 rounded-xl border border-slate-800 flex flex-col justify-between text-xs">
+                    <div>
+                        <div class="flex items-center justify-between mb-3 border-b border-slate-800 pb-2">
+                            <span class="font-bold text-teal-400 uppercase tracking-wider text-[10px] flex items-center gap-1.5">
+                                <i class="fa-solid fa-sliders"></i> Panel Pengendali
+                            </span>
+                            <span class="text-[10px] text-slate-400 font-mono">Keadaan: <span id="eq-status" class="text-emerald-400 font-bold">Setimbang</span></span>
+                        </div>
+
+                        <!-- KONTROL KONSENTRASI -->
+                        <div class="space-y-3 mb-4">
+                            <div class="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800">
+                                <div class="flex justify-between items-center mb-1">
+                                    <label class="font-medium text-slate-300 text-[11px] flex items-center gap-1.5">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-orange-400 inline-block"></span> Konsentrasi $[\text{Fe}^{3+}]$
+                                    </label>
+                                    <span id="val-fe" class="font-mono text-teal-400 font-bold text-[11px]">1.00 M</span>
+                                </div>
+                                <input type="range" id="slider-fe" min="0.1" max="3" step="0.1" value="1.0" class="w-full accent-teal-500 bg-slate-950 h-1.5 rounded-lg cursor-pointer">
+                            </div>
+
+                            <div class="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800">
+                                <div class="flex justify-between items-center mb-1">
+                                    <label class="font-medium text-slate-300 text-[11px] flex items-center gap-1.5">
+                                        <span class="w-2.5 h-2.5 rounded-full bg-yellow-200 inline-block"></span> Konsentrasi $[\text{SCN}^{-}]$
+                                    </label>
+                                    <span id="val-scn" class="font-mono text-teal-400 font-bold text-[11px]">1.00 M</span>
+                                </div>
+                                <input type="range" id="slider-scn" min="0.1" max="3" step="0.1" value="1.0" class="w-full accent-teal-500 bg-slate-950 h-1.5 rounded-lg cursor-pointer">
+                            </div>
+                        </div>
+
+                        <!-- KONTROL SUHU (BISTABLE BUTTONS DENGAN PILIHAN NORMAL) -->
+                        <div class="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 mb-3">
+                            <label class="font-medium text-slate-300 text-[11px] block mb-2">
+                                <i class="fa-solid fa-temperature-half text-rose-400 mr-1"></i>Suhu Lingkungan ($T$)
+                            </label>
+                            <div class="grid grid-cols-3 gap-1">
+                                <button onclick="setSuhu('rendah')" id="btn-suhu-rendah" class="py-1.5 rounded-lg font-bold border border-slate-800 text-slate-400 hover:text-blue-400 hover:bg-blue-950/10 transition-all flex flex-col md:flex-row items-center justify-center gap-1 text-[10px]">
+                                    <i class="fa-solid fa-snowflake"></i> Rendah
+                                </button>
+                                <button onclick="setSuhu('normal')" id="btn-suhu-normal" class="py-1.5 rounded-lg font-bold border border-emerald-500/30 text-emerald-400 bg-emerald-950/20 flex flex-col md:flex-row items-center justify-center gap-1 text-[10px] transition-all">
+                                    <i class="fa-solid fa-thermometer"></i> Normal
+                                </button>
+                                <button onclick="setSuhu('tinggi')" id="btn-suhu-tinggi" class="py-1.5 rounded-lg font-bold border border-slate-800 text-slate-400 hover:text-rose-400 hover:bg-rose-950/10 transition-all flex flex-col md:flex-row items-center justify-center gap-1 text-[10px]">
+                                    <i class="fa-solid fa-fire"></i> Tinggi
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- KONTROL VOLUME & TEKANAN (LINKED) -->
+                        <div class="bg-slate-900/80 p-2.5 rounded-lg border border-slate-800">
+                            <div class="flex justify-between items-center mb-1">
+                                <label class="font-medium text-slate-300 text-[11px] flex items-center gap-1"><i class="fa-solid fa-up-down-left-right text-indigo-400 mr-1"></i>Volume Wadah</label>
+                                <span id="val-volume" class="font-mono text-teal-400 font-bold text-[11px]">1.00 L</span>
+                            </div>
+                            <input type="range" id="slider-volume" min="0.5" max="2.0" step="0.1" value="1.0" class="w-full accent-teal-500 bg-slate-950 h-1.5 rounded-lg cursor-pointer">
+                            
+                            <div class="mt-2.5 flex justify-between items-center bg-slate-950 p-2 rounded-md border border-slate-800/80">
+                                <span class="text-[10px] text-slate-400">Tekanan Sistem ($P \propto \frac{1}{V}$):</span>
+                                <span id="val-tekanan" class="font-mono text-indigo-400 font-bold text-[10px]">1.00 atm</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- KOTAK INFORMASI LANGSUNG -->
+                    <div class="bg-teal-950/20 border border-teal-500/20 p-2.5 rounded-lg mt-2 flex items-start gap-2 text-[11px] leading-normal text-slate-300">
+                        <i class="fa-solid fa-circle-info text-teal-400 mt-0.5"></i>
+                        <span id="info-dinamis">Sistem stabil pada suhu standar (298 K). Atur masa depan konsentrasi, suhu, atau volume untuk mengganggu reaksi.</span>
+                    </div>
+                </div>
+
+                <!-- TAMPILAN VISUAL MAKROSKOPIS (WADAH REAKSI) -->
+                <div class="w-[35%] bg-slate-950/60 p-4 rounded-xl border border-slate-800 flex flex-col justify-between items-center relative">
+                    <span class="font-bold text-teal-400 uppercase tracking-wider text-[10px] absolute top-4 left-4 flex items-center gap-1">
+                        <i class="fa-solid fa-eye"></i> Makroskopis (Warna Larutan)
+                    </span>
+
+                    <div class="flex-grow flex flex-col justify-center items-center w-full relative">
+                        <!-- Tabung Reaksi Kimia -->
+                        <div class="relative w-28 h-64 border-4 border-slate-400 rounded-b-full bg-slate-950/40 overflow-hidden flex flex-col justify-end shadow-inner mt-4 transition-all duration-500" id="beaker-container">
+                            <!-- Tutup & Piston (Simulasi Tekanan) -->
+                            <div id="piston" class="absolute left-0 right-0 h-4 bg-slate-600 border-b-2 border-slate-400 flex items-center justify-center transition-all duration-500" style="top: 10px;">
+                                <div class="w-2 h-12 bg-slate-500 -top-12 absolute rounded"></div>
+                            </div>
+
+                            <!-- Larutan Reaktan & Produk -->
+                            <div id="larutan-warna" class="w-full rounded-b-full transition-all duration-700 relative flex items-center justify-center" style="height: 60%; background-color: rgba(180, 83, 9, 0.65);">
+                                <!-- Gelembung atau kilau larutan -->
+                                <div class="absolute inset-0 bg-gradient-to-t from-black/20 to-white/10"></div>
+                            </div>
+                        </div>
+                        
+                        <div class="text-center mt-3">
+                            <span class="text-xs font-semibold text-slate-400">Intensitas Warna Larutan:</span>
+                            <div class="flex items-center gap-2 mt-1 justify-center">
+                                <span id="label-warna" class="text-xs font-bold text-amber-500">Jingga Kecokelatan</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="w-full bg-slate-900/80 p-2.5 rounded-lg border border-slate-800 text-[10px] text-center font-mono py-2">
+                        Kuning Jingga $[\text{Fe}^{3+}] \rightleftharpoons$ Merah Tua $[\text{Fe(SCN)}^{2+}]$
+                    </div>
+                </div>
+
+                <!-- TAMPILAN SUBMIKROSKOPIS (PARTIKEL) -->
+                <div class="w-[30%] bg-slate-950/60 p-4 rounded-xl border border-slate-800 flex flex-col justify-between relative">
+                    <span class="font-bold text-teal-400 uppercase tracking-wider text-[10px] absolute top-4 left-4 flex items-center gap-1">
+                        <i class="fa-solid fa-atom"></i> Submikroskopis (Partikel)
+                    </span>
+
+                    <div class="flex-grow flex items-center justify-center relative mt-6 border border-slate-800/80 rounded-xl bg-slate-950 p-2 overflow-hidden h-[180px]">
+                        <!-- Canvas Simulasi Partikel -->
+                        <canvas id="particleCanvas" class="w-full h-full"></canvas>
+                    </div>
+
+                    <!-- Keterangan Partikel Molekul -->
+                    <div class="mt-4 space-y-2">
+                        <div class="grid grid-cols-3 gap-1.5 text-[9px] font-mono">
+                            <div class="bg-slate-900 p-1.5 rounded border border-slate-800 flex flex-col items-center">
+                                <div class="w-2.5 h-2.5 rounded-full bg-orange-500 mb-1"></div>
+                                <span class="text-[8px] text-slate-400">$\text{Fe}^{3+}$</span>
+                                <span id="count-fe" class="font-bold text-teal-400 text-xs mt-0.5">8</span>
+                            </div>
+                            <div class="bg-slate-900 p-1.5 rounded border border-slate-800 flex flex-col items-center">
+                                <div class="w-2.5 h-2.5 rounded-full bg-yellow-200 mb-1"></div>
+                                <span class="text-[8px] text-slate-400">$\text{SCN}^{-}$</span>
+                                <span id="count-scn" class="font-bold text-teal-400 text-xs mt-0.5">8</span>
+                            </div>
+                            <div class="bg-slate-900 p-1.5 rounded border border-slate-800 flex flex-col items-center">
+                                <div class="w-2.5 h-2.5 rounded-full bg-red-600 mb-1"></div>
+                                <span class="text-[8px] text-slate-400">$\text{Fe(SCN)}^{2+}$</span>
+                                <span id="count-complex" class="font-bold text-teal-400 text-xs mt-0.5">12</span>
+                            </div>
+                        </div>
+                        <p class="text-[9px] text-slate-400 text-center italic mt-1 leading-normal">
+                            Partikel bergerak konstan. Pergeseran kesetimbangan mengubah proporsi relatif jumlah spesi reaktan dan produk.
+                        </p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 4: LKPD -->
+            <section id="content-lkpd" class="tab-content hidden h-full p-6 flex gap-6 overflow-hidden">
+                <div class="w-1/2 bg-slate-950/40 p-5 rounded-xl border border-slate-800/60 flex flex-col justify-between h-full custom-scrollbar overflow-y-auto">
+                    <div>
+                        <span class="px-2.5 py-1 bg-amber-500/10 text-amber-400 text-[10px] uppercase tracking-wider font-semibold rounded-full border border-amber-500/20">LKPD Digital</span>
+                        <h2 class="text-xl font-bold text-amber-400 mt-2">Lembar Kerja Peserta Didik</h2>
+                        <p class="text-xs text-slate-300 mt-2 leading-relaxed text-justify">
+                            Selesaikan Lembar Kerja ini dengan mengoperasikan Laboratorium Maya secara seksama. Amati pergeseran warna makroskopis dan rasio jumlah partikel mikroskopis untuk mengisi jawaban yang benar.
+                        </p>
+                        
+                        <div class="space-y-3 mt-4 text-xs">
+                            <div class="p-3 bg-slate-900/80 rounded-lg border border-slate-800">
+                                <p class="font-bold text-slate-200">Aktivitas 1: Konsentrasi</p>
+                                <p class="text-slate-400 mt-1">Tambahkan $[\text{Fe}^{3+}]$ hingga 3.00 M. Apa warna larutan? Ke arah mana kesetimbangan bergeser?</p>
+                            </div>
+                            <div class="p-3 bg-slate-900/80 rounded-lg border border-slate-800">
+                                <p class="font-bold text-slate-200">Aktivitas 2: Suhu</p>
+                                <p class="text-slate-400 mt-1">Ubah suhu menjadi Tinggi. Amati intensitas warna merah darah. Apakah reaksi pembentukan kompleks bersifat endoterm atau eksoterm?</p>
+                            </div>
+                            <div class="p-3 bg-slate-900/80 rounded-lg border border-slate-800">
+                                <p class="font-bold text-slate-200">Aktivitas 3: Tekanan dan Volume</p>
+                                <p class="text-slate-400 mt-1">Perkecil volume wadah hingga mencapai 0.50 L. Amati kenaikan tekanan yang terjadi secara simultan dan perubahan warna merah darah kompleks $[\text{Fe(SCN)}^{2+}]$. Ke arah manakah kesetimbangan bergeser?</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- MINI KUIS PILIHAN GANDA INTERAKTIF -->
+                <div class="w-1/2 bg-slate-950/40 p-5 rounded-xl border border-slate-800/60 flex flex-col justify-between h-full">
+                    <div class="flex-grow flex flex-col justify-center">
+                        <span class="text-[10px] font-mono text-teal-400 uppercase tracking-widest block mb-1">Evaluasi Pemahaman</span>
+                        <h3 id="kuis-pertanyaan" class="text-xs font-semibold text-slate-100 min-h-[40px]">Memuat pertanyaan...</h3>
+                        
+                        <div id="kuis-pilihan" class="space-y-2 mt-4">
+                            <!-- Dimuat dinamis -->
+                        </div>
+                    </div>
+                    
+                    <div class="flex justify-between items-center mt-4 border-t border-slate-800 pt-3">
+                        <span class="text-[10px] text-slate-400" id="kuis-skor">Skor: 0/0</span>
+                        <button onclick="nextKuis()" id="kuis-btn-next" class="px-3.5 py-1 bg-teal-600 hover:bg-teal-500 text-white rounded text-[11px] font-bold transition-all">Lanjut <i class="fa-solid fa-arrow-right ml-1"></i></button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- TAB 5: PENGEMBANG -->
+            <section id="content-pengembang" class="tab-content hidden h-full p-6 flex items-center justify-center overflow-hidden">
+                <div class="max-w-3xl w-full bg-slate-950/50 backdrop-blur-md p-6 md:p-8 rounded-2xl border border-slate-800/80 flex flex-col md:flex-row gap-8 items-center shadow-2xl relative overflow-hidden">
+                    <!-- Dekorisasi Pijar Latar Belakang -->
+                    <div class="absolute -top-12 -left-12 w-32 h-32 bg-teal-500/10 rounded-full blur-2xl"></div>
+                    <div class="absolute -bottom-12 -right-12 w-32 h-32 bg-emerald-500/10 rounded-full blur-2xl"></div>
+
+                    <!-- Bingkai Foto Profil dengan Efek Glow & Zoom -->
+                    <div class="relative flex-shrink-0 group">
+                        <div class="absolute inset-0 bg-gradient-to-tr from-teal-500 to-emerald-500 rounded-2xl blur opacity-30 group-hover:opacity-50 transition-all duration-300"></div>
+                        <div class="relative w-40 h-40 md:w-48 md:h-48 rounded-2xl overflow-hidden border-2 border-teal-500/30 bg-slate-950 shadow-xl flex items-center justify-center">
+                            <img src="https://blogger.googleusercontent.com/img/b/R29vZ2xl/AVvXsEhLN4OgkWxIgY60XiSMn4AvN0CTSOZcGLSxZMAWI4zRM4J9ImAq2KdUBzjbNMA36X62C_bdwtBXK-1eVzK9ox-xEOa7iOu4NeiR7xoJmRKVlPihurHT4mR0yJsWwor1YXenS03VOIVX1lsiThDISayAnxDylOOvAFExrjZH76eAbS2wE4W8oAbYL6eAH2s/s1451/ChatGPT%20Image%20Jun%2020,%202026,%2011_43_59%20AM.png" 
+                                 alt="Refi Yuanita" 
+                                 class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                                 onerror="this.style.display='none'; document.getElementById('dev-fallback').classList.remove('hidden');" />
+                            <!-- Fallback jika gambar gagal termuat -->
+                            <div id="dev-fallback" class="hidden absolute inset-0 flex flex-col items-center justify-center bg-slate-950 text-slate-500">
+                                <i class="fa-solid fa-user-gear text-5xl text-teal-400 mb-2"></i>
+                                <span class="text-xs font-mono">Refi Yuanita</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Detail Data Pengembang -->
+                    <div class="flex-grow relative z-10 text-center md:text-left">
+                        <span class="inline-block px-3 py-1 bg-teal-500/10 text-teal-400 text-[10px] uppercase tracking-widest font-bold rounded-full border border-teal-500/20">
+                            Kreator Media Pembelajaran
+                        </span>
+                        
+                        <h2 class="text-2xl md:text-3xl font-extrabold text-slate-100 mt-2.5 tracking-tight bg-gradient-to-r from-teal-300 to-emerald-300 bg-clip-text text-transparent">
+                            Refi Yuanita
+                        </h2>
+                        <p class="text-xs font-semibold text-emerald-400 font-mono mt-1 flex items-center justify-center md:justify-start gap-1.5">
+                            <i class="fa-solid fa-school text-emerald-400"></i> SMAN 1 Teluk Sebong
+                        </p>
+                        
+                        <p class="text-xs text-slate-300 mt-4 leading-relaxed text-justify">
+                            Aplikasi interaktif "Chem-Equal Lab" ini dirancang dan dikembangkan untuk menyajikan konsep kesetimbangan kimia secara visual, mendalam, dan menyenangkan. Mengintegrasikan tingkat representasi makroskopis, submikroskopis, dan simbolis guna membantu rekan-rekan peserta didik Fase F memahami Asas Le Chatelier secara bermakna dan aplikatif.
+                        </p>
+
+                        <div class="flex flex-wrap gap-4 mt-5 justify-center md:justify-start text-xs text-slate-400 font-medium">
+                            <a href="https://www.youtube.com/@refiyuanita" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 bg-slate-900/80 px-3 py-1.5 rounded-lg border border-slate-800 hover:border-red-500/30 hover:bg-red-950/10 transition-all">
+                                <i class="fa-brands fa-youtube text-rose-500"></i> refiyuanita
+                            </a>
+                            <span class="flex items-center gap-2 bg-slate-900/80 px-3 py-1.5 rounded-lg border border-slate-800">
+                                <i class="fa-solid fa-location-dot text-teal-400"></i> Kepulauan Riau, Indonesia
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+        </main>
+
+        <!-- FOOTER / STATS BAR -->
+        <footer class="bg-slate-950/80 backdrop-blur border-t border-slate-800 px-6 py-2.5 flex justify-between items-center text-[10px] text-slate-400 z-10 font-mono">
+            <div>
+                Sistem: <span class="text-emerald-400 font-bold">Aktif & Siap Eksperimen</span>
+            </div>
+            <div class="flex items-center gap-4">
+                <span>Konstanta Kesetimbangan ($K_c$): <strong class="text-teal-400">12.0</strong></span>
+                <span>Hukum Gas Ideal terintegrasi untuk kalkulasi P-V</span>
+            </div>
+        </footer>
+    </div>
+
+    <!-- SCRIPT LOGIKA UTAMA & SIMULASI -->
+    <script>
+        // === INISIALISASI VARIABEL GLOBAL & STATE ===
+        let state = {
+            fe_con: 1.0,    // Molaritas Fe3+
+            scn_con: 1.0,   // Molaritas SCN-
+            suhu: 'normal', // 'normal' (Suhu normal, stabil di bawah parameter standar)
+            volume: 1.0,    // Liter
+            tekanan: 1.0,   // atm
+            product_con: 1.2 
+        };
+
+        let soundEnabled = true;
+        let audioCtx = null;
+
+        // Pertanyaan Kuis LKPD
+        const kuisData = [
+            {
+                q: "Bagaimana pengaruh peningkatan konsentrasi reaktan [Fe3+] terhadap arah pergeseran kesetimbangan?",
+                options: [
+                    "Bergeser ke kanan (produk), warna larutan semakin merah pekat",
+                    "Bergeser ke kiri (reaktan), warna larutan memudar",
+                    "Kesetimbangan tidak bergeser",
+                    "Jumlah partikel Fe(SCN)2+ berkurang"
+                ],
+                correct: 0
+            },
+            {
+                q: "Mengingat reaksi pembentukan Fe(SCN)2+ bersifat eksoterm (ΔH < 0), apa yang terjadi jika sistem dipanaskan?",
+                options: [
+                    "Suhu tinggi menggeser reaksi ke kanan, membuat warna lebih merah",
+                    "Suhu tinggi menggeser reaksi ke kiri (endoterm), membuat warna larutan memudar (kuning jingga)",
+                    "Tidak ada perubahan warna sama sekali",
+                    "Laju reaksi menurun drastis"
+                ],
+                correct: 1
+            },
+            {
+                q: "Jika volume wadah diperkecil (tekanan diperbesar) pada reaksi gas secara umum, kesetimbangan bergeser ke...",
+                options: [
+                    "Sisi dengan jumlah koefisien partikel gas terkecil",
+                    "Sisi dengan jumlah koefisien partikel gas terbesar",
+                    "Sisi reaktan saja tanpa memikirkan koefisien",
+                    "Sisi produk saja tanpa memikirkan koefisien"
+                ],
+                correct: 0
+            }
+        ];
+        let currentKuisIdx = 0;
+        let kuisSkor = 0;
+
+        // === SOUND FX MENGGUNAKAN WEB AUDIO API ===
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playTone(freq, type, duration) {
+            if (!soundEnabled) return;
+            initAudio();
+            try {
+                let osc = audioCtx.createOscillator();
+                let gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                
+                osc.type = type;
+                osc.frequency.value = freq;
+                
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {
+                console.log("Audio Error", e);
+            }
+        }
+
+        // Suara intro akor harmonis nan futuristik saat klik 'Mulai'
+        function playIntroTone() {
+            if (!soundEnabled) return;
+            initAudio();
+            try {
+                const now = audioCtx.currentTime;
+                const freqs = [261.63, 329.63, 392.00, 523.25];
+                freqs.forEach((freq, index) => {
+                    let osc = audioCtx.createOscillator();
+                    let gain = audioCtx.createGain();
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now + (index * 0.1));
+                    
+                    gain.gain.setValueAtTime(0.0, now);
+                    gain.gain.linearRampToValueAtTime(0.08, now + (index * 0.1) + 0.05);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 1.5);
+                    
+                    osc.start(now + (index * 0.1));
+                    osc.stop(now + 1.5);
+                });
+            } catch (e) {
+                console.log("Intro Audio Error", e);
+            }
+        }
+
+        function playClick() {
+            playTone(800, 'sine', 0.1);
+        }
+
+        // Suara indikator sukses & salah kuis
+        function playSuccess() {
+            playTone(600, 'triangle', 0.1);
+            setTimeout(() => playTone(900, 'triangle', 0.15), 100);
+        }
+
+        function playWrong() {
+            playTone(250, 'sawtooth', 0.3);
+        }
+
+        // Suara ketukan sci-fi dinamis saat mengeklik panel indikator loading
+        function playIndicatorClickSound() {
+            if (loadProgress < 100) {
+                playTone(1200, 'sine', 0.08);
+                setTimeout(() => playTone(1500, 'sine', 0.05), 40);
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            const icon = document.getElementById('sound-icon');
+            if (soundEnabled) {
+                icon.className = 'fa-solid fa-volume-high';
+                playClick();
+            } else {
+                icon.className = 'fa-solid fa-volume-xmark';
+            }
+        }
+
+        // === PROSES LOADING SPLASH SCREEN ===
+        let loadProgress = 0;
+        const loadingTexts = [
+            "Menyiapkan larutan besi(III)...",
+            "Mempersiapkan ion tiosianat...",
+            "Menstabilkan temperatur sistem...",
+            "Mengukur volume tabung reaksi...",
+            "Menghubungkan sensor submikroskopis...",
+            "Sistem siap digunakan!"
+        ];
+
+        function simulateLoading() {
+            const loadBar = document.getElementById('load-bar');
+            const percentLabel = document.getElementById('load-percentage');
+            const statusText = document.getElementById('loading-text');
+
+            const interval = setInterval(() => {
+                loadProgress += Math.floor(Math.random() * 8) + 4;
+                if (loadProgress >= 100) {
+                    loadProgress = 100;
+                    clearInterval(interval);
+                    
+                    // Sembunyikan loading bar, tampilkan tombol berdampingan secara proporsional
+                    document.getElementById('splash-loading').classList.add('hidden');
+                    document.getElementById('splash-actions').classList.remove('hidden');
+                }
+                
+                loadBar.style.width = `${loadProgress}%`;
+                percentLabel.innerText = `${loadProgress}%`;
+                
+                const textIdx = Math.min(Math.floor(loadProgress / 20), loadingTexts.length - 1);
+                statusText.innerText = loadingTexts[textIdx];
+            }, 120);
+        }
+
+        function mulaiEksperimen() {
+            playIntroTone();
+            
+            const splash = document.getElementById('splash-screen');
+            splash.style.opacity = '0';
+            splash.style.transform = 'scale(1.05)';
+            
+            setTimeout(() => {
+                splash.classList.add('hidden');
+            }, 700);
+        }
+
+        // Kontrol Panel Petunjuk Eksperimen
+        function bukaPetunjuk() {
+            playTone(900, 'sine', 0.15);
+            const panel = document.getElementById('guide-panel');
+            panel.classList.remove('hidden');
+            panel.style.opacity = '0';
+            setTimeout(() => {
+                panel.style.opacity = '1';
+                if (window.MathJax) {
+                    MathJax.typesetPromise();
+                }
+            }, 50);
+        }
+
+        function tutupPetunjuk() {
+            playTone(600, 'sine', 0.12);
+            const panel = document.getElementById('guide-panel');
+            panel.style.opacity = '0';
+            setTimeout(() => {
+                panel.classList.add('hidden');
+            }, 300);
+        }
+
+        // === NAVIGASI TAB ===
+        function switchTab(tabId) {
+            playClick();
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = "tab-btn px-4 py-1.5 rounded-lg text-xs font-semibold transition-all duration-300 flex items-center gap-2 text-slate-400 hover:text-slate-100";
+            });
+
+            document.getElementById(`content-${tabId}`).classList.remove('hidden');
+            
+            const activeBtn = document.getElementById(`tab-${tabId}`);
+            activeBtn.className = "tab-btn px-4 py-1.5 rounded-lg text-xs font-semibold transition-all duration-300 flex items-center gap-2 bg-gradient-to-r from-teal-500 to-emerald-500 text-white shadow-md shadow-teal-500/10";
+            
+            if (window.MathJax) {
+                MathJax.typesetPromise();
+            }
+
+            if (tabId === 'simulasi') {
+                setTimeout(() => {
+                    resizeCanvas();
+                }, 100);
+            }
+        }
+
+        // === CORE SIMULATOR & CALCULATIONS ===
+        function hitungKesetimbangan() {
+            // Kc kesetimbangan standar 12.0
+            let base_eq = (state.fe_con * state.scn_con * 12.0) / (1.0 + (state.fe_con * state.scn_con * 0.5));
+            
+            // Pengaruh Suhu (Eksoterm: dipanaskan -> kesetimbangan geser ke reaktan/kiri secara signifikan)
+            if (state.suhu === 'tinggi') {
+                base_eq *= 0.15; // Suhu tinggi (panas) meluruhkan senyawa kompleks secara drastis
+            } else if (state.suhu === 'normal') {
+                base_eq *= 1.0;  // Suhu normal (stabil/kesetimbangan awal standard)
+            } else { // 'rendah'
+                base_eq *= 1.6;  // Suhu rendah (dingin) meningkatkan pembentukan kompleks merah pekat
+            }
+
+            // Pengaruh Volume (Kombinasi Pengenceran/Pemampatan Larutan)
+            base_eq = base_eq / (state.volume * 0.8);
+            
+            // Batasi nilai konsentrasi produk akhir agar warna larutan dan partikel tetap logis
+            state.product_con = Math.min(Math.max(base_eq, 0.1), 4.5);
+            
+            updateVisualisasi();
+        }
+
+        function updateVisualisasi() {
+            document.getElementById('val-fe').innerText = state.fe_con.toFixed(2) + " M";
+            document.getElementById('val-scn').innerText = state.scn_con.toFixed(2) + " M";
+            document.getElementById('val-volume').innerText = state.volume.toFixed(2) + " L";
+            
+            state.tekanan = 1 / state.volume;
+            document.getElementById('val-tekanan').innerText = state.tekanan.toFixed(2) + " atm";
+
+            // Normalisasi rasio transisi warna
+            // Rentang fungsional: dari 0.1 M (kuning) hingga 4.0 M (merah hati sangat gelap)
+            const ratio = Math.min(Math.max((state.product_con - 0.1) / 3.5, 0.0), 1.0);
+            
+            // Kuning Jingga Terang: rgba(245, 158, 11, 0.55) -> Merah Darah Gelap: rgba(127, 11, 11, 0.95)
+            const r = Math.round(245 - (245 - 127) * ratio);
+            const g = Math.round(158 - (158 - 11) * ratio);
+            const b = Math.round(11 - (11 - 11) * ratio);
+            const alpha = 0.55 + (0.4 * ratio);
+            
+            const larutanWarna = document.getElementById('larutan-warna');
+            larutanWarna.style.backgroundColor = `rgba(${r}, ${g}, ${b}, ${alpha})`;
+
+            const piston = document.getElementById('piston');
+            const pistonTop = 40 - (state.volume - 0.5) * 20; 
+            piston.style.top = `${pistonTop}%`;
+            larutanWarna.style.height = `${100 - pistonTop - 15}%`;
+
+            const labelWarna = document.getElementById('label-warna');
+            if (ratio < 0.2) {
+                labelWarna.innerText = "Kuning Jingga Terang";
+                labelWarna.className = "text-xs font-bold text-amber-400";
+            } else if (ratio < 0.5) {
+                labelWarna.innerText = "Jingga Kecokelatan (Sedang)";
+                labelWarna.className = "text-xs font-bold text-amber-500";
+            } else if (ratio < 0.8) {
+                labelWarna.innerText = "Merah Darah";
+                labelWarna.className = "text-xs font-bold text-red-500";
+            } else {
+                labelWarna.innerText = "Merah Hati Sangat Pekat";
+                labelWarna.className = "text-xs font-bold text-red-800";
+            }
+
+            const eqStatus = document.getElementById('eq-status');
+            const infoDinamis = document.getElementById('info-dinamis');
+            
+            // Evaluasi kondisi pergeseran secara berurutan dan logis sesuai Asas Le Chatelier
+            if (state.fe_con > 1.2 || state.scn_con > 1.2) {
+                eqStatus.innerText = "Bergeser Ke Kanan (Produk)";
+                eqStatus.className = "text-red-400 font-bold";
+                infoDinamis.innerHTML = "Penambahan reaktan meningkatkan tumbukan efektif, mendorong sistem membentuk lebih banyak senyawa kompleks berwarna merah darah.";
+            } else if (state.fe_con < 0.8 || state.scn_con < 0.8) {
+                eqStatus.innerText = "Bergeser Ke Kiri (Reaktan)";
+                eqStatus.className = "text-amber-400 font-bold";
+                infoDinamis.innerHTML = "Pengurangan konsentrasi reaktan memaksa sistem bergeser ke arah reaktan (kiri) untuk memproduksi kembali zat yang hilang. Warna merah darah memudar secara bertahap.";
+            } else if (state.suhu === 'tinggi') {
+                eqStatus.innerText = "Bergeser Ke Kiri (Reaktan)";
+                eqStatus.className = "text-amber-400 font-bold";
+                infoDinamis.innerHTML = "Suhu tinggi memberikan energi tambahan pada sistem. Karena reaksi pembentukan kompleks bersifat eksoterm, kenaikan suhu memaksa kesetimbangan bergeser ke kiri (endoterm) untuk menyerap kalor tambahan.";
+            } else if (state.volume < 0.9) {
+                eqStatus.innerText = "Bergeser Ke Kanan (Produk)";
+                eqStatus.className = "text-red-400 font-bold";
+                infoDinamis.innerHTML = "Volume wadah diperkecil (tekanan diperbesar). Sesuai Asas Le Chatelier, kesetimbangan bergeser ke arah produk (kanan) yang memiliki kerapatan partikel lebih padat untuk mengurangi tekanan sistem, warna menjadi merah pekat.";
+            } else if (state.volume > 1.2) {
+                eqStatus.innerText = "Bergeser Ke Kiri (Reaktan)";
+                eqStatus.className = "text-amber-400 font-bold";
+                infoDinamis.innerHTML = "Volume wadah membesar (tekanan turun). Kesetimbangan bergeser ke arah koefisien molekul yang lebih banyak (kiri/reaktan) untuk mengimbangi kerapatan yang berkurang.";
+            } else if (state.suhu === 'rendah') {
+                eqStatus.innerText = "Bergeser Ke Kanan (Suhu Rendah)";
+                eqStatus.className = "text-red-400 font-bold";
+                infoDinamis.innerHTML = "Suhu rendah (dingin) menggeser kesetimbangan ke arah produk (kanan) karena reaksi pembentukan kompleks bersifat eksoterm (melepaskan kalor).";
+            } else if (state.suhu === 'normal') {
+                eqStatus.innerText = "Sistem Stabil & Setimbang";
+                eqStatus.className = "text-emerald-400 font-bold";
+                infoDinamis.innerHTML = "Suhu berada dalam kondisi normal (298 K). Reaksi kesetimbangan dalam kondisi stabil secara dinamis di bawah parameter standar.";
+            } else {
+                eqStatus.innerText = "Sistem Setimbang";
+                eqStatus.className = "text-emerald-400 font-bold";
+                infoDinamis.innerHTML = "Sistem berada dalam kesetimbangan dinamis. Laju reaksi pembentukan produk sama dengan laju reaksi penguraian reaktan.";
+            }
+
+            updateJumlahPartikelSubmikroskopis();
+        }
+
+        // === SIMULASI PARTIKEL (CANVAS) ===
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+        }
+
+        class Partikel {
+            constructor(type) {
+                this.type = type; 
+                this.x = Math.random() * (canvas.width - 20) + 10;
+                this.y = Math.random() * (canvas.height - 20) + 10;
+                this.vx = (Math.random() - 0.5) * 1.5;
+                this.vy = (Math.random() - 0.5) * 1.5;
+                this.radius = type === 'complex' ? 6 : 4.5;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+
+                if (this.x - this.radius < 0 || this.x + this.radius > canvas.width) this.vx *= -1;
+                if (this.y - this.radius < 0 || this.y + this.radius > canvas.height) this.vy *= -1;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                if (this.type === 'fe') {
+                    ctx.fillStyle = '#f97316'; 
+                    ctx.shadowColor = '#f97316';
+                } else if (this.type === 'scn') {
+                    ctx.fillStyle = '#fef08a'; 
+                    ctx.shadowColor = '#fef08a';
+                } else {
+                    ctx.fillStyle = '#dc2626'; 
+                    ctx.shadowColor = '#dc2626';
+                }
+                ctx.shadowBlur = 4;
+                ctx.fill();
+                ctx.shadowBlur = 0; 
+            }
+        }
+
+        function updateJumlahPartikelSubmikroskopis() {
+            const targetFe = Math.round(state.fe_con * 8);
+            const targetScn = Math.round(state.scn_con * 8);
+            const targetComplex = Math.round(state.product_con * 10);
+
+            document.getElementById('count-fe').innerText = targetFe;
+            document.getElementById('count-scn').innerText = targetScn;
+            document.getElementById('count-complex').innerText = targetComplex;
+
+            adjustParticleCount('fe', targetFe);
+            adjustParticleCount('scn', targetScn);
+            adjustParticleCount('complex', targetComplex);
+        }
+
+        function adjustParticleCount(type, target) {
+            let currentList = particles.filter(p => p.type === type);
+            if (currentList.length < target) {
+                for (let i = 0; i < target - currentList.length; i++) {
+                    particles.push(new Partikel(type));
+                }
+            } else if (currentList.length > target) {
+                let removeCount = currentList.length - target;
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    if (particles[i].type === type && removeCount > 0) {
+                        particles.splice(i, 1);
+                        removeCount--;
+                    }
+                }
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animate);
+        }
+
+        // === EVENT LISTENER KONTROL SIMULASI ===
+        document.getElementById('slider-fe').addEventListener('input', (e) => {
+            state.fe_con = parseFloat(e.target.value);
+            hitungKesetimbangan();
+        });
+
+        document.getElementById('slider-scn').addEventListener('input', (e) => {
+            state.scn_con = parseFloat(e.target.value);
+            hitungKesetimbangan();
+        });
+
+        document.getElementById('slider-volume').addEventListener('input', (e) => {
+            state.volume = parseFloat(e.target.value);
+            hitungKesetimbangan();
+        });
+
+        function setSuhu(level) {
+            playClick();
+            state.suhu = level;
+            
+            const btnRendah = document.getElementById('btn-suhu-rendah');
+            const btnNormal = document.getElementById('btn-suhu-normal');
+            const btnTinggi = document.getElementById('btn-suhu-tinggi');
+
+            // Reset all to default unselected classes
+            btnRendah.className = "py-1.5 rounded-lg font-bold border border-slate-800 text-slate-400 hover:text-blue-400 hover:bg-blue-950/10 transition-all flex flex-col md:flex-row items-center justify-center gap-1 text-[10px]";
+            btnNormal.className = "py-1.5 rounded-lg font-bold border border-slate-800 text-slate-400 hover:text-emerald-400 hover:bg-emerald-950/10 transition-all flex flex-col md:flex-row items-center justify-center gap-1 text-[10px]";
+            btnTinggi.className = "py-1.5 rounded-lg font-bold border border-slate-800 text-slate-400 hover:text-rose-400 hover:bg-rose-950/10 transition-all flex flex-col md:flex-row items-center justify-center gap-1 text-[10px]";
+
+            if (level === 'rendah') {
+                btnRendah.className = "py-1.5 rounded-lg font-bold border border-blue-500/30 text-blue-400 bg-blue-950/20 flex flex-col md:flex-row items-center justify-center gap-1 text-[10px] transition-all";
+            } else if (level === 'normal') {
+                btnNormal.className = "py-1.5 rounded-lg font-bold border border-emerald-500/30 text-emerald-400 bg-emerald-950/20 flex flex-col md:flex-row items-center justify-center gap-1 text-[10px] transition-all";
+            } else {
+                btnTinggi.className = "py-1.5 rounded-lg font-bold border border-rose-500/30 text-rose-400 bg-rose-950/20 flex flex-col md:flex-row items-center justify-center gap-1 text-[10px] transition-all";
+            }
+
+            hitungKesetimbangan();
+        }
+
+        // === RESET LAB ===
+        function resetLab() {
+            playClick();
+            state = {
+                fe_con: 1.0,
+                scn_con: 1.0,
+                suhu: 'normal',
+                volume: 1.0,
+                tekanan: 1.0,
+                product_con: 1.2
+            };
+
+            document.getElementById('slider-fe').value = 1.0;
+            document.getElementById('slider-scn').value = 1.0;
+            document.getElementById('slider-volume').value = 1.0;
+
+            setSuhu('normal');
+            hitungKesetimbangan();
+        }
+
+        // === LOGIKA KUIS LKPD ===
+        function loadKuis() {
+            const currentQ = kuisData[currentKuisIdx];
+            document.getElementById('kuis-pertanyaan').innerText = `${currentQ.q}`;
+            
+            const pilihanContainer = document.getElementById('kuis-pilihan');
+            pilihanContainer.innerHTML = '';
+
+            currentQ.options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full text-left p-2.5 rounded-lg border border-slate-800 bg-slate-900/60 hover:bg-slate-850 hover:border-slate-700 text-[11px] transition-all flex items-start gap-2.5";
+                btn.innerHTML = `<span class="w-5 h-5 rounded-full bg-slate-800 flex items-center justify-center text-[10px] font-bold text-slate-400 border border-slate-700">${String.fromCharCode(65 + idx)}</span> <span class="flex-grow">${opt}</span>`;
+                btn.onclick = () => cekJawaban(idx, btn);
+                pilihanContainer.appendChild(btn);
+            });
+
+            document.getElementById('kuis-skor').innerText = `Skor: ${kuisSkor}/${kuisData.length}`;
+            document.getElementById('kuis-btn-next').className = "px-3.5 py-1 bg-teal-600 hover:bg-teal-500 text-white rounded text-[11px] font-bold transition-all";
+            document.getElementById('kuis-btn-next').disabled = true;
+        }
+
+        function cekJawaban(idx, buttonElement) {
+            const currentQ = kuisData[currentKuisIdx];
+            const pilihanContainer = document.getElementById('kuis-pilihan');
+            
+            Array.from(pilihanContainer.children).forEach(btn => btn.disabled = true);
+
+            if (idx === currentQ.correct) {
+                buttonElement.className = "w-full text-left p-2.5 rounded-lg border border-emerald-500/30 bg-emerald-950/20 text-[11px] transition-all flex items-start gap-2.5";
+                buttonElement.querySelector('span').className = "w-5 h-5 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center text-[10px] font-bold border border-emerald-400";
+                playSuccess();
+                kuisSkor++;
+            } else {
+                buttonElement.className = "w-full text-left p-2.5 rounded-lg border border-rose-500/30 bg-rose-950/20 text-[11px] transition-all flex items-start gap-2.5";
+                buttonElement.querySelector('span').className = "w-5 h-5 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center text-[10px] font-bold border border-emerald-400";
+                playWrong();
+            }
+
+            document.getElementById('kuis-skor').innerText = `Skor: ${kuisSkor}/${kuisData.length}`;
+            
+            const nextBtn = document.getElementById('kuis-btn-next');
+            nextBtn.className = "px-3.5 py-1 bg-teal-600 hover:bg-teal-500 text-white rounded text-[11px] font-bold transition-all";
+            nextBtn.disabled = false;
+        }
+
+        // Transisi ke kuis berikutnya
+        function nextKuis() {
+            if (currentKuisIdx < kuisData.length - 1) {
+                playClick();
+                currentKuisIdx++;
+                loadKuis();
+            } else {
+                playSuccess();
+                const kuisPilihan = document.getElementById('kuis-pilihan');
+                kuisPilihan.innerHTML = `
+                    <div class="text-center py-6 bg-slate-900/60 rounded-xl border border-teal-500/20">
+                        <i class="fa-solid fa-trophy text-amber-400 text-4xl mb-2 animate-bounce"></i>
+                        <h4 class="font-bold text-slate-100">Evaluasi Selesai!</h4>
+                        <p class="text-xs text-slate-400 mt-1">Skor Akhir Anda:</p>
+                        <span class="text-3xl font-extrabold text-teal-400 mt-2 block">${Math.round((kuisSkor/kuisData.length)*100)} / 100</span>
+                        <button onclick="restartKuis()" class="mt-4 px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs rounded-lg font-bold border border-slate-700 transition-all">
+                            Coba Lagi <i class="fa-solid fa-rotate-left ml-1"></i>
+                        </button>
+                    </div>
+                `;
+                document.getElementById('kuis-pertanyaan').innerText = "Selamat, Eksperimen LKPD telah rampung!";
+                document.getElementById('kuis-btn-next').className = "hidden";
+            }
+        }
+
+        function restartKuis() {
+            playClick();
+            currentKuisIdx = 0;
+            kuisSkor = 0;
+            document.getElementById('kuis-btn-next').classList.remove('hidden');
+            loadKuis();
+        }
+
+        // === INITIALIZATION ===
+        window.onload = function () {
+            resizeCanvas();
+            window.addEventListener('resize', resizeCanvas);
+            
+            // Atur kesetimbangan awal pada suhu normal (stabil)
+            setSuhu('normal');
+            hitungKesetimbangan();
+            animate();
+            loadKuis();
+            
+            // Jalankan simulasi loading di splash screen
+            simulateLoading();
+            
+            // Masuk ke tab Simulasi secara default di latar belakang
+            switchTab('simulasi');
+        }
+    </script>
+</body>
+</html>
